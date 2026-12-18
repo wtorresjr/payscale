@@ -168,10 +168,6 @@
   }
   .brand { display: inline-block; margin-bottom: 12px; }
   .brand img { display: block; height: 88px; width: auto; }
-  /* The logo is drawn for light backgrounds; give it a light tile in dark mode */
-  @media (prefers-color-scheme: dark) {
-    .brand { background: #ffffff; border-radius: 10px; padding: 8px 12px; }
-  }
   @media (max-width: 560px) { .brand img { height: 64px; } }
   .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 

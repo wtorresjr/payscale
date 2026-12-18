@@ -166,9 +166,17 @@
     border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
     cursor: pointer;
   }
-  .brand { display: inline-block; margin-bottom: 12px; }
+  /* Logo and title share one row, with 24px between them */
+  .brand-row { display: flex; align-items: center; gap: 24px; flex: 1 1 0; min-width: 0; margin-bottom: 20px; }
+  .brand-row .lede { margin-bottom: 0; }
+  .brand { flex: 0 0 auto; }
   .brand img { display: block; height: 88px; width: auto; }
-  @media (max-width: 560px) { .brand img { height: 64px; } }
+  @media (max-width: 560px) {
+    .brand-row { gap: 20px; }
+    .print-btn { display: none; }
+    .brand img { height: 56px; }
+    h1 { font-size: 1.3rem; }
+  }
   .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 
   @media print {
@@ -186,11 +194,13 @@
 </head>
 <body>
 <main>
-  <div class="brand"><img src="logo.png" alt="Lantern Learning" width="148" height="88"></div>
   <div class="header-row">
-    <div>
-      <h1>Staff Pay Scale Calculator</h1>
-      <p class="lede">Choose your credential and an expected yearly raise to see what your hourly rate could be in the years ahead.</p>
+    <div class="brand-row">
+      <div class="brand"><img src="logo.png" alt="Lantern Learning" width="148" height="88"></div>
+      <div>
+        <h1>Staff Pay Scale Calculator</h1>
+        <p class="lede">Choose your credential and an expected yearly raise to see what your hourly rate could be in the years ahead.</p>
+      </div>
     </div>
     <button type="button" class="print-btn" onclick="window.print()">Print</button>
   </div>

@@ -1,6 +1,7 @@
 # Staff Pay Scale Calculator
 
-`index.html` is the whole calculator: one file with no outside dependencies. Staff choose
+`index.html` is the calculator, with no outside dependencies. It shows the company logo
+(`logo.png`) and uses `favicon.png` as the browser tab icon; keep both files next to `index.html`. Staff choose
 their credential, their starting point (the standard starting rate or their current rate),
 an expected yearly raise, and how many years to show. The page then shows:
 

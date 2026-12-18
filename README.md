@@ -31,12 +31,11 @@ Changes go live within a minute or two. If staff still see the old version, have
 Open `index.html` and find `PAY_RULES` near the top of the `<script>` section:
 
 ```js
-{ id: "bcaba", name: "BCaBA credentialed staff", short: "BCaBA", start: 40.00, cap: null },
+{ id: "bcaba", name: "BCaBA credentialed staff", short: "BCaBA", start: 40.00, cap: 58.00 },
 ```
 
 - **Starting rate:** change `start`.
-- **Maximum rate:** change `cap`. Use `null` for no maximum. For example, set `cap: 55.00`
-  to give BCaBA a maximum.
+- **Maximum rate:** change `cap`, for example `cap: 58.00`. Use `null` for no maximum.
 - **Raise options, default raise, years shown, full-time hours:** these are the other
   `PAY_RULES` fields.
 

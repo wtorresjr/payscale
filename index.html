@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Pay Scale Calculator</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page:           #f6f7f9;
+    --surface-1:      #ffffff;
+    --surface-2:      #f1f3f6;
+    --border:         #dde1e6;
+    --grid:           #e6e6e6;
+    --text-primary:   #191919;
+    --text-secondary: #5f6368;
+    --accent:         #257de0;
+    --accent-strong:  #1b64be;
+    --accent-wash:    #e8f1fc;
+    --cap-ink:        #8a5a00;
+    --cap-wash:       #fff4dc;
+    --error:          #c62828;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page:           #121212;
+      --surface-1:      #191919;
+      --surface-2:      #222222;
+      --border:         #333333;
+      --grid:           #2c2c2c;
+      --text-primary:   #efefef;
+      --text-secondary: #9c9c9c;
+      --accent:         #338ced;
+      --accent-strong:  #6aabf1;
+      --accent-wash:    #16273d;
+      --cap-ink:        #f2c062;
+      --cap-wash:       #3a2c0f;
+      --error:          #ff8a80;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--page);
+    color: var(--text-primary);
+    line-height: 1.45;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  .lede { color: var(--text-secondary); margin: 0 0 20px; }
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px 16px;
+  }
+  .field label, .field legend {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .field fieldset { border: 0; margin: 0; padding: 0; }
+  select, input[type="number"] {
+    width: 100%;
+    font: inherit;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-1);
+    color: var(--text-primary);
+  }
+  select:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .radio { display: flex; align-items: center; gap: 6px; font-size: 0.95rem; margin: 2px 0; }
+  .radio input { margin: 0; }
+  .rate-input { margin-top: 6px; position: relative; }
+  .rate-input span {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    color: var(--text-secondary);
+  }
+  .rate-input input { padding-left: 22px; }
+  .hint { font-size: 0.82rem; color: var(--text-secondary); margin-top: 4px; }
+  .hint.error { color: var(--error); }
+  .hint.cap { color: var(--cap-ink); }
+
+  /* Summary */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+  }
+  .stat { background: var(--surface-2); border-radius: 8px; padding: 12px; }
+  .stat .label { font-size: 0.8rem; color: var(--text-secondary); }
+  .stat .value { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .sub { font-size: 0.8rem; color: var(--text-secondary); }
+  .sentence { margin: 0 0 12px; }
+
+  /* Chart */
+  .chart-wrap { position: relative; }
+  svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+  svg.chart text { fill: var(--text-secondary); font-size: 12px; font-family: inherit; }
+  svg.chart .grid { stroke: var(--grid); stroke-width: 1; }
+  svg.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  svg.chart .area { fill: var(--accent); opacity: 0.1; }
+  svg.chart .dot { fill: var(--accent); stroke: var(--surface-1); stroke-width: 2; }
+  svg.chart .cap-line { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg.chart .cross { stroke: var(--text-secondary); stroke-width: 1; opacity: 0.6; }
+  .tooltip {
+    position: absolute; pointer-events: none;
+    background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; font-size: 0.85rem; white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    transform: translate(-50%, calc(-100% - 12px));
+  }
+  .tooltip strong { font-variant-numeric: tabular-nums; }
+
+  /* Table */
+  .table-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-size: 0.85rem; background: var(--surface-2); position: sticky; top: 0; }
+  tbody th { font-weight: 600; }
+  .sel { background: var(--accent-wash); }
+  thead th.sel { color: var(--accent-strong); }
+  td.sel { font-weight: 700; }
+  tr.final td, tr.final th { border-bottom-width: 2px; }
+  .max {
+    display: inline-block; margin-left: 4px; padding: 0 5px;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em;
+    color: var(--cap-ink); background: var(--cap-wash); border-radius: 4px;
+    vertical-align: 1px;
+  }
+  .footnote { font-size: 0.82rem; color: var(--text-secondary); margin: 10px 0 0; }
+
+  @media (max-width: 560px) {
+    main { padding: 16px 10px 40px; }
+    .card { padding: 12px; }
+    th, td { padding: 7px 6px; font-size: 0.85rem; }
+    /* Keep the Year column visible while the table scrolls sideways on phones */
+    th:first-child, td:first-child { position: sticky; left: 0; background: var(--surface-1); z-index: 1; }
+    thead th:first-child { background: var(--surface-2); z-index: 2; }
+    .stat .value { font-size: 1.3rem; }
+  }
+
+  .disclaimer { font-size: 0.82rem; color: var(--text-secondary); }
+  .print-btn {
+    font: inherit; font-size: 0.9rem; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+    cursor: pointer;
+  }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+
+  @media print {
+    :root { color-scheme: light; --page: #fff; --surface-1: #fff; --surface-2: #f3f3f3;
+            --border: #ccc; --text-primary: #000; --text-secondary: #444;
+            --accent-wash: #e8f1fc; --cap-wash: #fff4dc; --cap-ink: #6b4500; }
+    body { background: #fff; }
+    main { padding: 0; max-width: none; }
+    .card { border: 0; padding: 8px 0; break-inside: avoid; }
+    .print-btn, .tooltip, .no-print { display: none !important; }
+    select, input { border: 0; padding: 0; appearance: none; -webkit-appearance: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="header-row">
+    <div>
+      <h1>Staff Pay Scale Calculator</h1>
+      <p class="lede">Choose your credential and an expected yearly raise to see what your hourly rate could be in the years ahead.</p>
+    </div>
+    <button type="button" class="print-btn" onclick="window.print()">Print</button>
+  </div>
+
+  <section class="card" aria-labelledby="controls-title">
+    <h2 id="controls-title" class="no-print" style="margin-bottom:12px">Your details</h2>
+    <div class="controls">
+      <div class="field">
+        <label for="credential">Credential</label>
+        <select id="credential"></select>
+      </div>
+
+      <div class="field">
+        <fieldset>
+          <legend>Starting point</legend>
+          <label class="radio"><input type="radio" name="start" value="standard" checked> <span id="standard-label">Standard starting rate</span></label>
+          <label class="radio"><input type="radio" name="start" value="custom"> Enter my current hourly rate</label>
+          <div class="rate-input" id="rate-input-wrap" hidden>
+            <span aria-hidden="true">$</span>
+            <input type="number" id="custom-rate" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 34.00" aria-label="Your current hourly rate in dollars">
+          </div>
+          <div class="hint" id="start-hint" aria-live="polite"></div>
+        </fieldset>
+      </div>
+
+      <div class="field">
+        <label for="raise">Expected yearly raise</label>
+        <select id="raise"></select>
+        <div class="hint">Highlighted in the table below.</div>
+      </div>
+
+      <div class="field">
+        <label for="years">Years to show</label>
+        <select id="years"></select>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="summary-title">
+    <h2 id="summary-title">Your estimate</h2>
+    <p class="sentence" id="sentence" aria-live="polite"></p>
+    <div class="summary" id="summary"></div>
+  </section>
+
+  <section class="card" aria-labelledby="chart-title">
+    <h2 id="chart-title">Hourly rate over time</h2>
+    <p class="lede" id="chart-sub" style="margin-bottom:8px"></p>
+    <div class="chart-wrap" id="chart-wrap">
+      <svg class="chart" id="chart" role="img" aria-labelledby="chart-title chart-sub"></svg>
+      <div class="tooltip" id="tooltip" hidden></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="table-title">
+    <h2 id="table-title">Pay scale chart</h2>
+    <p class="hint" id="table-caption" style="margin:0 0 8px"></p>
+    <div class="table-scroll">
+      <table id="table" aria-describedby="table-caption"></table>
+    </div>
+    <p class="footnote" id="footnote"></p>
+  </section>
+
+  <p class="disclaimer">
+    These figures are estimates for planning only, based on the current pay scale.
+    Raises are decided at each annual review and are not guaranteed. This calculator
+    is not an offer or a contract of pay. Questions? Please speak with your supervisor or HR.
+  </p>
+</main>
+
+<script>
+/* ===================================================================
+   PAY RULES — edit these values to update the calculator.
+   start: standard starting hourly rate
+   cap:   maximum hourly rate (use null for no cap)
+   =================================================================== */
+const PAY_RULES = {
+  credentials: [
+    { id: "noncred", name: "Non-credentialed staff", short: "Non-credentialed", start: 25.00, cap: 28.00 },
+    { id: "rbt",     name: "RBT credentialed staff", short: "RBT",              start: 30.00, cap: 38.00 },
+    { id: "bcaba",   name: "BCaBA credentialed staff", short: "BCaBA",          start: 40.00, cap: null  },
+    { id: "bcba",    name: "BCBA credentialed staff", short: "BCBA",            start: 70.00, cap: 85.00 },
+  ],
+  raiseOptions: [1, 2, 3, 4, 5],   // yearly raise percentages
+  defaultRaise: 3,
+  maxYears: 17,
+  defaultYears: 5,
+  fullTimeHours: 2080,              // hours per year used for the yearly estimate
+};
+
+/* ---------- calculation ---------- */
+// Work in whole cents to avoid floating-point drift; round to the cent each year.
+function projectRates(startRate, pct, years, cap) {
+  const capCents = cap == null ? null : Math.round(cap * 100);
+  let cents = Math.round(startRate * 100);
+  const rows = [{ year: 0, cents, capped: capCents != null && cents >= capCents }];
+  for (let y = 1; y <= years; y++) {
+    if (capCents == null || cents < capCents) {
+      cents = Math.round(cents * (100 + pct) / 100);
+      if (capCents != null && cents > capCents) cents = capCents;
+    }
+    rows.push({ year: y, cents, capped: capCents != null && cents >= capCents });
+  }
+  return rows;
+}
+
+const fmt = (cents) => "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtWhole = (cents) => "$" + Math.round(cents / 100).toLocaleString("en-US");
+const yearLabel = (y) => (y === 0 ? "Start" : "Year " + y);
+
+/* ---------- elements ---------- */
+const $ = (id) => document.getElementById(id);
+const credSel = $("credential"), raiseSel = $("raise"), yearsSel = $("years");
+const customWrap = $("rate-input-wrap"), customInput = $("custom-rate"), startHint = $("start-hint");
+
+PAY_RULES.credentials.forEach((c) => credSel.add(new Option(c.name, c.id)));
+PAY_RULES.raiseOptions.forEach((p) => raiseSel.add(new Option(p + "% per year", p)));
+raiseSel.value = PAY_RULES.defaultRaise;
+for (let y = 1; y <= PAY_RULES.maxYears; y++) yearsSel.add(new Option(y + (y === 1 ? " year" : " years"), y));
+yearsSel.value = PAY_RULES.defaultYears;
+
+function readState() {
+  const cred = PAY_RULES.credentials.find((c) => c.id === credSel.value);
+  const mode = document.querySelector('input[name="start"]:checked').value;
+  const pct = Number(raiseSel.value);
+  const years = Number(yearsSel.value);
+  let start = cred.start, error = "";
+  if (mode === "custom") {
+    const v = parseFloat(customInput.value);
+    if (customInput.value.trim() === "") error = "Enter your current hourly rate to see your estimate.";
+    else if (!isFinite(v) || v <= 0) error = "Please enter an hourly rate greater than $0.";
+    else if (v > 1000) error = "Please enter an hourly rate (for example 34.50).";
+    else start = v;
+  }
+  return { cred, mode, pct, years, start, error };
+}
+
+/* ---------- render ---------- */
+function render() {
+  const s = readState();
+  $("standard-label").textContent = "Standard starting rate (" + fmt(Math.round(s.cred.start * 100)) + ")";
+  customWrap.hidden = s.mode !== "custom";
+
+  startHint.className = "hint";
+  startHint.textContent = "";
+  if (s.error) {
+    startHint.className = "hint error";
+    startHint.textContent = s.error;
+  } else if (s.cred.cap != null && s.start >= s.cred.cap) {
+    startHint.className = "hint cap";
+    startHint.textContent = "This rate is already at or above the " + s.cred.short + " maximum of " +
+      fmt(Math.round(s.cred.cap * 100)) + ", so the pay scale does not add further raises.";
+  } else if (s.cred.cap != null) {
+    startHint.textContent = s.cred.short + " maximum: " + fmt(Math.round(s.cred.cap * 100)) + "/hr";
+  } else {
+    startHint.textContent = "There is currently no maximum rate for " + s.cred.short + ".";
+  }
+
+  const start = s.error ? s.cred.start : s.start;
+  const all = {};
+  PAY_RULES.raiseOptions.forEach((p) => (all[p] = projectRates(start, p, s.years, s.cred.cap)));
+  const path = all[s.pct];
+
+  renderSummary(s, path, !!s.error);
+  renderChart(s, path);
+  renderTable(s, all);
+}
+
+function renderSummary(s, path, invalid) {
+  const first = path[0], last = path[path.length - 1];
+  const gain = last.cents - first.cents;
+  const capYear = path.find((r) => r.capped && r.year > 0 && !first.capped);
+  const startText = s.mode === "custom" ? "starting from your rate of " + fmt(first.cents) : "starting at " + fmt(first.cents);
+
+  if (invalid) {
+    $("sentence").textContent = "Showing the standard " + s.cred.short + " starting rate until you enter your current rate.";
+  } else {
+    let t = s.cred.short + " " + startText + " with " + s.pct + "% yearly raises: about " +
+      fmt(last.cents) + "/hr by " + yearLabel(last.year) + ".";
+    if (capYear) t += " You would reach the " + s.cred.short + " maximum in " + yearLabel(capYear.year) + ".";
+    $("sentence").textContent = t;
+  }
+
+  const hrs = PAY_RULES.fullTimeHours;
+  $("summary").innerHTML = [
+    stat("Hourly rate in " + yearLabel(last.year), fmt(last.cents) + "/hr", "at " + s.pct + "% per year"),
+    stat("Increase over " + last.year + (last.year === 1 ? " year" : " years"), "+" + fmt(gain) + "/hr",
+         first.cents ? "+" + ((gain / first.cents) * 100).toFixed(1) + "% from " + fmt(first.cents) : ""),
+    stat("Estimated yearly pay in " + yearLabel(last.year), fmtWhole(last.cents * hrs),
+         "full time (" + hrs.toLocaleString("en-US") + " hrs/yr)"),
+  ].join("");
+}
+
+function stat(label, value, sub) {
+  return '<div class="stat"><div class="label">' + label + '</div><div class="value">' + value +
+         '</div><div class="sub">' + sub + "</div></div>";
+}
+
+/* Line chart of the selected raise path, with the cap as a dashed reference line. */
+let chartPoints = [];
+function renderChart(s, path) {
+  const svg = $("chart");
+  // Size the drawing to the container so text stays readable on phones.
+  const W = Math.max(300, Math.round($("chart-wrap").clientWidth || 880));
+  const H = W < 560 ? 240 : 300, m = { t: 16, r: W < 560 ? 76 : 92, b: 34, l: W < 560 ? 44 : 56 };
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+
+  const vals = path.map((r) => r.cents / 100);
+  const cap = s.cred.cap;
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (cap != null) hi = Math.max(hi, cap);
+  const ticks = niceTicks(lo, hi, 5);
+  lo = ticks[0]; hi = ticks[ticks.length - 1];
+  if (hi === lo) hi = lo + 1;
+
+  const n = path.length - 1;
+  const x = (i) => m.l + (n === 0 ? pw / 2 : (i / n) * pw);
+  const y = (v) => m.t + ph - ((v - lo) / (hi - lo)) * ph;
+
+  let g = "";
+  ticks.forEach((t) => {
+    g += '<line class="grid" x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + y(t) + '" y2="' + y(t) + '"/>';
+    g += '<text x="' + (m.l - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end">$' + t.toFixed(t % 1 ? 2 : 0) + "</text>";
+  });
+  const step = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(pw / 44))));
+  path.forEach((r, i) => {
+    // Label every `step` years plus the last year, skipping one that would crowd the last label.
+    if ((i % step === 0 && !(step > 1 && i === n - 1)) || i === n)
+      g += '<text x="' + x(i) + '" y="' + (H - 10) + '" text-anchor="middle">' + (i === 0 ? "Start" : "Yr " + i) + "</text>";
+  });
+
+  if (cap != null) {
+    g += '<line class="cap-line" x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + y(cap) + '" y2="' + y(cap) + '"/>';
+    g += '<text x="' + (m.l + pw + 6) + '" y="' + (y(cap) + 4) + '">Max $' + cap.toFixed(2) + "</text>";
+  }
+
+  const pts = path.map((r, i) => [x(i), y(r.cents / 100)]);
+  const d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("");
+  g += '<path class="area" d="' + d + "L" + pts[n][0].toFixed(1) + "," + (m.t + ph) + "L" + pts[0][0].toFixed(1) + "," + (m.t + ph) + 'Z"/>';
+  g += '<path class="line" d="' + d + '"/>';
+  // End dot + label on the final point
+  g += '<circle class="dot" cx="' + pts[n][0] + '" cy="' + pts[n][1] + '" r="5"/>';
+  const endLabelY = cap != null && Math.abs(pts[n][1] - y(cap)) < 14 ? pts[n][1] + 18 : pts[n][1] + 4;
+  g += '<text x="' + (pts[n][0] + 10) + '" y="' + endLabelY + '" style="fill:var(--text-primary);font-weight:600">' + fmt(path[n].cents) + "</text>";
+  // Crosshair + hover dot (hidden until hover)
+  g += '<line class="cross" id="cross" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ph) + '" visibility="hidden"/>';
+  g += '<circle class="dot" id="hover-dot" r="5" visibility="hidden"/>';
+  g += '<rect id="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '" fill="transparent"/>';
+  svg.innerHTML = g;
+
+  chartPoints = path.map((r, i) => ({ x: pts[i][0], y: pts[i][1], row: r }));
+  $("chart-sub").textContent = s.pct + "% raise each year" + (cap != null ? " · dashed line is the " + s.cred.short + " maximum" : " · no maximum for " + s.cred.short);
+
+  const hit = $("hit");
+  hit.addEventListener("pointermove", onHover);
+  hit.addEventListener("pointerdown", onHover);
+  hit.addEventListener("pointerleave", hideHover);
+}
+
+function onHover(e) {
+  const svg = $("chart");
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+  let best = chartPoints[0];
+  chartPoints.forEach((p) => { if (Math.abs(p.x - loc.x) < Math.abs(best.x - loc.x)) best = p; });
+  const cross = $("cross"), dot = $("hover-dot"), tip = $("tooltip");
+  cross.setAttribute("x1", best.x); cross.setAttribute("x2", best.x); cross.setAttribute("visibility", "visible");
+  dot.setAttribute("cx", best.x); dot.setAttribute("cy", best.y); dot.setAttribute("visibility", "visible");
+  const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+  tip.style.left = best.x * scale + "px";
+  tip.style.top = best.y * scale + "px";
+  tip.innerHTML = yearLabel(best.row.year) + ": <strong>" + fmt(best.row.cents) + "/hr</strong>" +
+    (best.row.capped ? ' <span class="max">MAX</span>' : "");
+  tip.hidden = false;
+}
+function hideHover() {
+  $("cross").setAttribute("visibility", "hidden");
+  $("hover-dot").setAttribute("visibility", "hidden");
+  $("tooltip").hidden = true;
+}
+
+function niceTicks(lo, hi, count) {
+  const span = Math.max(hi - lo, 0.5);
+  const raw = span / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw);
+  const start = Math.floor(lo / step) * step, end = Math.ceil(hi / step) * step;
+  const out = [];
+  for (let v = start; v <= end + step / 2; v += step) out.push(Math.round(v * 100) / 100);
+  return out;
+}
+
+function renderTable(s, all) {
+  const opts = PAY_RULES.raiseOptions;
+  $("table-caption").textContent = "Hourly rate for " + s.cred.name + ", starting at " + fmt(all[opts[0]][0].cents) +
+          ", for each yearly raise level. Your selected raise (" + s.pct + "%) is highlighted.";
+  let h = "";
+  h += '<thead><tr><th scope="col">Year</th>' +
+       opts.map((p) => '<th scope="col"' + (p === s.pct ? ' class="sel"' : "") + ">" + p + "% raise</th>").join("") +
+       "</tr></thead><tbody>";
+  let anyCap = false;
+  for (let y = 0; y <= s.years; y++) {
+    h += "<tr" + (y === s.years ? ' class="final"' : "") + '><th scope="row">' + yearLabel(y) + "</th>";
+    opts.forEach((p) => {
+      const r = all[p][y];
+      if (r.capped) anyCap = true;
+      h += "<td" + (p === s.pct ? ' class="sel"' : "") + ">" + fmt(r.cents) +
+           (r.capped ? '<span class="max" title="Maximum rate reached">MAX</span>' : "") + "</td>";
+    });
+    h += "</tr>";
+  }
+  h += "</tbody>";
+  $("table").innerHTML = h;
+
+  const notes = ["Each raise is applied to the previous year's rate and rounded to the nearest cent."];
+  if (s.cred.cap != null) notes.push("The " + s.cred.short + " maximum is " + fmt(Math.round(s.cred.cap * 100)) +
+    "/hr; rates do not go above it" + (anyCap ? " (marked MAX)." : "."));
+  $("footnote").textContent = notes.join(" ");
+}
+
+[credSel, raiseSel, yearsSel].forEach((el) => el.addEventListener("change", render));
+document.querySelectorAll('input[name="start"]').forEach((el) => el.addEventListener("change", () => {
+  render();
+  if (el.checked && el.value === "custom") customInput.focus();
+}));
+customInput.addEventListener("input", render);
+let resizeTimer;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
+render();
+</script>
+</body>
+</html>
